@@ -1,0 +1,67 @@
+{
+  "dataset": "GOODREADS",
+  "phase": "DEVELOPMENT",
+  "planned_episodes": 30,
+  "profile_availability": [
+    "PROFILE_LINKED",
+    "QUERY_ONLY"
+  ],
+  "profile_history_inventory": null,
+  "q0_review_mode": "record_only",
+  "recipient": "SELF",
+  "replications": {
+    "count": 3,
+    "seeds": [
+      42,
+      43,
+      44
+    ]
+  },
+  "schema_version": 1,
+  "selection": {
+    "method": "complete_frozen_split",
+    "record_ids": [
+      "23140879",
+      "23131319",
+      "23246420",
+      "24263902",
+      "24439797",
+      "24570401",
+      "24685382",
+      "24893092",
+      "24896013",
+      "24898926"
+    ],
+    "records": 10,
+    "seed": null
+  },
+  "source_inventory": {
+    "dataset_root": "datasets/goodreads",
+    "path": "datasets/goodreads/development.jsonl",
+    "profiles": [
+      {
+        "path": "profiles/17438230.json",
+        "sha256": "24d2915130c139186b76e82588fcfe7663ed6922aa4e615a8ec8d696d074bbad"
+      },
+      {
+        "path": "profiles/182127443.json",
+        "sha256": "b72bb756c994379bef6e5e3bb45ba46d85e9eabd0fe3f9691f7e5053c77fe13e"
+      },
+      {
+        "path": "profiles/197236694.json",
+        "sha256": "4b4d1bd08341df0d370c06d2a9db5ccbfa706553a17abe0e12aac4b3f7358ca4"
+      },
+      {
+        "path": "profiles/199056386.json",
+        "sha256": "4724d9631c3426c8ac255f001b3395aa24b97d741712d96b2b7c26451b638aef"
+      },
+      {
+        "path": "profiles/30209932.json",
+        "sha256": "909579b5ab50bb09a71606d3c87eb3cbca374d9b871b1ca6d51044b0afbcc23a"
+      }
+    ],
+    "records": 10,
+    "sha256": "f2c419df66673b96c17ab2c5ff9b468bb4e7b9aad5235b7380e6b81ffd9afbef",
+    "split": "development"
+  }
+}

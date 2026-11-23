@@ -1,0 +1,41 @@
+{
+  "baseline_commit": "5b6666b2580dd748782b8d9d2ac5538f128b5c2d",
+  "comparison_scope": "random-stream marginals and consumption coupling only",
+  "format": "m8-stream-distribution-report-v1",
+  "golden_byte_identity_expected": false,
+  "legacy_shared_decisions_stream": {
+    "continuation_after_one_abandonment": {
+      "continuation_rate_at_w_half": 0.494873046875,
+      "count": 4096,
+      "maximum": 0.9997993692036585,
+      "mean": 0.503747472158905,
+      "minimum": 0.0003097349000731331
+    },
+    "continuation_shift_rate_after_abandonment": 1.0,
+    "continuation_without_abandonment": {
+      "continuation_rate_at_w_half": 0.500244140625,
+      "count": 4096,
+      "maximum": 0.9999161792572853,
+      "mean": 0.49731605091677017,
+      "minimum": 3.843974119432936e-05
+    }
+  },
+  "model1_independent_streams": {
+    "abandonment": {
+      "continuation_rate_at_w_half": 0.504150390625,
+      "count": 4096,
+      "maximum": 0.9998653364471591,
+      "mean": 0.5000157689882172,
+      "minimum": 6.255429990964512e-05
+    },
+    "continuation": {
+      "continuation_rate_at_w_half": 0.486083984375,
+      "count": 4096,
+      "maximum": 0.999467789686194,
+      "mean": 0.5069846900052373,
+      "minimum": 2.399057997226617e-05
+    },
+    "continuation_shift_rate_after_abandonment": 0.0
+  },
+  "sample_size": 4096
+}

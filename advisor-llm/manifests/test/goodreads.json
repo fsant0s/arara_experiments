@@ -1,0 +1,111 @@
+{
+  "dataset": "GOODREADS",
+  "phase": "TEST",
+  "planned_episodes": 90,
+  "profile_availability": [
+    "PROFILE_LINKED",
+    "QUERY_ONLY"
+  ],
+  "profile_history_inventory": null,
+  "q0_review_mode": "record_only",
+  "recipient": "SELF",
+  "replications": {
+    "count": 3,
+    "seeds": [
+      42,
+      43,
+      44
+    ]
+  },
+  "schema_version": 1,
+  "selection": {
+    "method": "complete_frozen_split",
+    "record_ids": [
+      "23117783",
+      "23136284",
+      "23163238",
+      "23176939",
+      "23214232",
+      "23219237",
+      "23283340",
+      "23291523",
+      "23896324",
+      "23979728",
+      "24093775",
+      "24643027",
+      "24668922",
+      "24701076",
+      "24713195",
+      "24724805",
+      "24729909",
+      "24730748",
+      "24881075",
+      "24884105",
+      "24886785",
+      "24897651",
+      "24905583",
+      "24903526",
+      "24909288",
+      "24903785",
+      "24906085",
+      "24894386",
+      "24904628",
+      "24899592"
+    ],
+    "records": 30,
+    "seed": null
+  },
+  "source_inventory": {
+    "dataset_root": "datasets/goodreads",
+    "path": "datasets/goodreads/test.jsonl",
+    "profiles": [
+      {
+        "path": "profiles/108787826.json",
+        "sha256": "79ad17257e4c3b00dc50b968c1b4dac94579803d91f1049e1e0e4c7679d89181"
+      },
+      {
+        "path": "profiles/110623.json",
+        "sha256": "1df9c75eec8daba7d08e2388cf22588d3b986d3c6162c757187e175f13eea920"
+      },
+      {
+        "path": "profiles/154715808.json",
+        "sha256": "303f50c2350b8fcf9c38853bfad50c88433e88391961445ab21e48fe20f45d18"
+      },
+      {
+        "path": "profiles/158992901.json",
+        "sha256": "62929d0a22f24014322c630975322b1ae12663fdab5813d0fcb055a9ff847b17"
+      },
+      {
+        "path": "profiles/159408024.json",
+        "sha256": "602de1d3c8add7d493cfb6c822e2613ae86e5a7cc244b35c1dfe61d887fc3aab"
+      },
+      {
+        "path": "profiles/166990883.json",
+        "sha256": "e00cba7b3da56139dcce7675befc362121ec32ad4e86e34ad7b11efbdc466c67"
+      },
+      {
+        "path": "profiles/170024639.json",
+        "sha256": "db3433d7914abe1b5fa62e4e7073ed994afdcecfb60d949f2f9914dbfb017f43"
+      },
+      {
+        "path": "profiles/177529681.json",
+        "sha256": "b680e084649b099b482647cd044bb223123144fec09b3265139f67e22e08d2fc"
+      },
+      {
+        "path": "profiles/183197390.json",
+        "sha256": "829aeea791a1573c2b94b408eea13e74e987d2dbc307383179c7a170261fbe20"
+      },
+      {
+        "path": "profiles/183832053.json",
+        "sha256": "817a274ede48f03f42489afdc57de616e90e07f219f55ee2501455203dfb96d2"
+      },
+      {
+        "path": "profiles/198148242.json",
+        "sha256": "a18489fd73feff306d4f74b08b576899b0d57906bad327afae2789406700b726"
+      }
+    ],
+    "records": 30,
+    "sha256": "a1ceca8df16119bda6d659ed0fc13fa58de74d3a1dc2f2b999eaaefe72afeb69",
+    "split": "test"
+  }
+}

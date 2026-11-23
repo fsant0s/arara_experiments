@@ -1,0 +1,67 @@
+{
+  "dataset": "REDDIT_SUGGESTMEABOOK",
+  "phase": "DEVELOPMENT",
+  "planned_episodes": 30,
+  "profile_availability": [
+    "PROFILE_LINKED",
+    "QUERY_ONLY"
+  ],
+  "profile_history_inventory": null,
+  "q0_review_mode": "record_only",
+  "recipient": "SELF",
+  "replications": {
+    "count": 3,
+    "seeds": [
+      42,
+      43,
+      44
+    ]
+  },
+  "schema_version": 1,
+  "selection": {
+    "method": "complete_frozen_split",
+    "record_ids": [
+      "ufy8nc",
+      "fwtpz1",
+      "wslwnz",
+      "sygj4r",
+      "ftbgp3",
+      "k35cjr",
+      "m65row",
+      "eu1foh",
+      "fa1qv0",
+      "2h6ypx"
+    ],
+    "records": 10,
+    "seed": null
+  },
+  "source_inventory": {
+    "dataset_root": "datasets/suggestmeabook",
+    "path": "datasets/suggestmeabook/development.jsonl",
+    "profiles": [
+      {
+        "path": "profiles/ftbgp3.json",
+        "sha256": "a92e45f1f57bdf943a919ab3aaa4e605aadc1b72613e76e9d333ca695a7f2a94"
+      },
+      {
+        "path": "profiles/fwtpz1.json",
+        "sha256": "c38677f1b37b2ea890655717c85a20bc39af0e3ceb8be952e298edaab18118a7"
+      },
+      {
+        "path": "profiles/sygj4r.json",
+        "sha256": "f1b82668e7eec1650d375c9561f8a32e8118e384d639c54c55f59b72623bbc8f"
+      },
+      {
+        "path": "profiles/ufy8nc.json",
+        "sha256": "b26a15125161e86785738129cbb52b500bd8a3ea0aaf9cf2c306edcf1bb9d61d"
+      },
+      {
+        "path": "profiles/wslwnz.json",
+        "sha256": "cb66d939c8fe6c0cdef8cee97f9bc423e6a353451b48ecda561dbd9f830bb287"
+      }
+    ],
+    "records": 10,
+    "sha256": "8913134c28653e7d3c2c2c040908dd3ef02f593b4e0194ae64c306c6982aa05a",
+    "split": "development"
+  }
+}

@@ -6,7 +6,7 @@ Experimental monorepo for the **ARARA** (Adaptive Recommender Agent with Reflect
 
 | Folder | Description |
 |--------|-------------|
-| [`advisory_contextual_bandits/`](./advisory_contextual_bandits/) | **Advisor experiment** — a bandit-guided mediation agent that assists users navigating multiple conversational recommender systems (CRS) in parallel. |
+| [`advisor-llm/`](./advisor-llm/) | **VERA** — an LLM-based advisor that helps readers choose among books proposed by independent LLM recommenders. Code and data of the article *VERA: Helping Readers Choose Books under Recommendation Overload*. |
 | [`pilot/`](./pilot/) | **Pilot experiment** — first evaluation of the ARARA framework using Neo4j, multi-agent orchestration, and structured recommendation scenarios across books and movies. |
 | [`datasets/`](./datasets/) | **Shared data** — datasets used across experiments. Not duplicated per project. |
 
@@ -14,15 +14,16 @@ Experimental monorepo for the **ARARA** (Adaptive Recommender Agent with Reflect
 
 ```
 arara_experiments/
-├── advisory_contextual_bandits/  # Advisor agent experiment
+├── advisor-llm/      # VERA advisor experiment
 │   ├── pyproject.toml
 │   ├── README.md
-│   ├── .venv/         # Local env (uv venv / uv sync)
-│   ├── components/    # Belief state, bandit policy, reward
-│   ├── config/        # LLM client configs
-│   ├── docs/          # Documentation and paper drafts
-│   ├── analysis_results/
-│   └── results_*/     # Experiment outputs
+│   ├── .venv/         # Local env (uv sync)
+│   ├── src/           # Environment, Reader simulator, VERA and comparison advisors
+│   ├── datasets/      # Request datasets and frozen splits
+│   ├── manifests/     # Frozen experiment manifests
+│   ├── scripts/       # Dataset collection, episode construction and runs
+│   ├── analysis/      # Offline replay and forum statistics
+│   └── tests/         # Test suite
 │
 ├── pilot/             # First ARARA experiment
 │   ├── pyproject.toml
@@ -40,10 +41,10 @@ arara_experiments/
 
 ## Setup
 
-Each project has its **own** virtual environment under `advisory_contextual_bandits/.venv` and `pilot/.venv`. Create or refresh them with [uv](https://github.com/astral-sh/uv) from each folder:
+Each project has its **own** virtual environment under `advisor-llm/.venv` and `pilot/.venv`. Create or refresh them with [uv](https://github.com/astral-sh/uv) from each folder:
 
 ```bash
-cd advisory_contextual_bandits && uv venv && uv sync
+cd advisor-llm && uv sync
 cd ../pilot && uv venv && uv sync
 ```
 
@@ -52,7 +53,7 @@ cd ../pilot && uv venv && uv sync
 Activate per project:
 
 ```bash
-source advisory_contextual_bandits/.venv/bin/activate   # advisory_contextual_bandits only
+source advisor-llm/.venv/bin/activate   # advisor-llm only
 source pilot/.venv/bin/activate      # pilot only
 ```
 

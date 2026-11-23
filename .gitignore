@@ -13,13 +13,9 @@ __pycache__/
 # uv lock (keep or ignore depending on policy — currently ignored)
 # uv.lock
 
-# Datasets (large, not tracked)
-datasets/
-
-# Per-project docs and generated outputs (tracked separately)
-advisory_contextual_bandits/docs
-advisory_contextual_bandits/analysis_results
-advisory_contextual_bandits/notebooks
+# Shared datasets at the repository root (large, not tracked). Each project
+# decides in its own .gitignore which of its datasets are versioned.
+/datasets/
 
 # Git notes
 .gitnote
@@ -29,3 +25,6 @@ advisory_contextual_bandits/notebooks
 
 # IDE
 .vscode/settings.json.DS_Store
+
+advisory_un/.goodreads_cookies.json
+advisory_un/goodreads_cookies.json

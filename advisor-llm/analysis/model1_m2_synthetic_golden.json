@@ -1,0 +1,39 @@
+{
+  "format": "model1-m2-synthetic-golden-v1",
+  "golden_sha256": "b916655d472e709890490db21356d29cf4bf81f4774e8de13f34a2f63201ea18",
+  "trajectories": [
+    {
+      "a2_difference": "A2 triaged before PROCESS_FEEDBACK; M2 articulates pace before triage.",
+      "perceived_utility_score": 62,
+      "revealed_preferences": {
+        "pace": "slow"
+      },
+      "score_before_articulation": 54,
+      "status": "SHORTLISTED",
+      "trajectory": "PROCESS_ARTICULATES_BEFORE_TRIAGE"
+    },
+    {
+      "a2_difference": "M2 refreshes expected score but preserves SET_ASIDE status.",
+      "score_after": 62,
+      "score_before": 54,
+      "status": "SET_ASIDE",
+      "trajectory": "ASK_ARTICULATES_WITHOUT_REENTRY"
+    },
+    {
+      "a2_difference": "M2 re-evaluates with articulated corrected evidence.",
+      "choice_rejection_cause": null,
+      "perceived_utility_score": 66,
+      "status": "SHORTLISTED",
+      "trajectory": "EFFECTIVE_EVIDENCE_REENTERS"
+    },
+    {
+      "a2_difference": "No intended behavioral change; this guards against a cap.",
+      "chosen_book_ids": [
+        "B01",
+        "B02"
+      ],
+      "terminal_status": "CHOSEN",
+      "trajectory": "MULTIPLE_SELECTION_REMAINS_POSSIBLE"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "dataset": "LIBRARYTHING",
+  "phase": "DEVELOPMENT",
+  "planned_episodes": 30,
+  "profile_availability": [
+    "QUERY_ONLY"
+  ],
+  "profile_history_inventory": null,
+  "q0_review_mode": "record_only",
+  "recipient": "SELF",
+  "replications": {
+    "count": 3,
+    "seeds": [
+      42,
+      43,
+      44
+    ]
+  },
+  "schema_version": 1,
+  "selection": {
+    "method": "complete_frozen_split",
+    "record_ids": [
+      "339547",
+      "363589",
+      "371259",
+      "370432",
+      "366307",
+      "335634",
+      "362720",
+      "350655",
+      "363570",
+      "385628"
+    ],
+    "records": 10,
+    "seed": null
+  },
+  "source_inventory": {
+    "dataset_root": "datasets/librarything",
+    "path": "datasets/librarything/development.jsonl",
+    "profiles": [],
+    "records": 10,
+    "sha256": "e2956f17712c37783824dbbd4a76b72b9f0693651683008c3ad535b7683e6cc1",
+    "split": "development"
+  }
+}

@@ -1,0 +1,30 @@
+.env
+.venv/
+.DS_Store
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+.codex-doc-read*/
+.codex_docs/
+pyproject copy.toml
+
+cache/
+results/
+datasets/suggestmeabook/posts/0000.parquet
+
+# Forum pages and reading-history profiles contain personal data and stay local.
+datasets/goodreads/posts/
+datasets/goodreads/profiles/
+datasets/librarything/posts/
+datasets/suggestmeabook/profiles/
+
+# The article and its working notes stay local; only the scripts that compute
+# its tables, statistics and result figures are versioned.
+docs/*
+!docs/paper/
+docs/paper/*
+!docs/paper/stats/
+!docs/paper/figures/
+docs/paper/figures/*
+!docs/paper/figures/results_figures.py
