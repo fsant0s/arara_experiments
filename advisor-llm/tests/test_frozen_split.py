@@ -1,54 +1,15 @@
-from contextlib import contextmanager
 import json
 import os
-import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from dataset import historical_books_for_request, load_frozen_split
-
-
-@contextmanager
-def reddit_development_root(*, with_parquet=True):
-    """The versioned Reddit development files, relocated with the project root.
-
-    The 101 MB parquet is ignored by Git. The loader only checks that post_path
-    exists and never reads it, so an empty placeholder represents it. BASE_DIR
-    follows the copy, keeping the project-relative root datasets/suggestmeabook.
-    """
-    source = ROOT / "datasets" / "suggestmeabook"
-    rows = [
-        json.loads(line)
-        for line in (source / "development.jsonl").read_text(encoding="utf-8").splitlines()
-    ]
-    with tempfile.TemporaryDirectory() as directory:
-        project = Path(directory).resolve()
-        root = project / "datasets" / "suggestmeabook"
-        for relative in ["development.jsonl", *(row["profile_path"] for row in rows if row["profile_path"])]:
-            (root / relative).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source / relative, root / relative)
-        if with_parquet:
-            for relative in {row["post_path"] for row in rows}:
-                (root / relative).parent.mkdir(parents=True, exist_ok=True)
-                (root / relative).touch()
-        with patch("dataset.frozen_split.BASE_DIR", project):
-            yield root
-
-
-@contextmanager
-def development_root(source):
-    if source == "suggestmeabook":
-        with reddit_development_root() as root:
-            yield root
-    else:
-        yield ROOT / "datasets" / source
 
 
 GOODREADS_PROFILE = {
@@ -304,23 +265,41 @@ class FrozenSplitValidationTests(unittest.TestCase):
                 load_frozen_split(outside, "development")
 
 
-class RealFrozenSplitTests(unittest.TestCase):
-    """The committed development splits load directly, without copies."""
+class SyntheticMultiSourceFrozenSplitTests(unittest.TestCase):
+    """All supported source formats load without private source directories."""
 
     def test_development_splits_of_the_three_sources(self):
-        expected = {
-            "goodreads": ("GOODREADS", 5),
-            "librarything": ("LIBRARYTHING", 0),
-            "suggestmeabook": ("REDDIT_SUGGESTMEABOOK", 5),
+        fixtures = {
+            "goodreads": (
+                goodreads_rows(),
+                {"profiles/101.json": GOODREADS_PROFILE},
+                "GOODREADS",
+                1,
+            ),
+            "librarything": (
+                [row("LIBRARYTHING:query", post_path="posts/query.html")],
+                {},
+                "LIBRARYTHING",
+                0,
+            ),
+            "suggestmeabook": (
+                [
+                    row(
+                        "REDDIT_SUGGESTMEABOOK:abc123",
+                        post_path="posts/0000.parquet",
+                        profile_path="profiles/abc123.json",
+                    ),
+                    row("REDDIT_SUGGESTMEABOOK:query", post_path="posts/0000.parquet"),
+                ],
+                {"profiles/abc123.json": REDDIT_PROFILE},
+                "REDDIT_SUGGESTMEABOOK",
+                1,
+            ),
         }
-        for source, (dataset, linked_count) in expected.items():
-            with self.subTest(source=source), development_root(source) as root:
-                rows = [
-                    json.loads(line)
-                    for line in (root / "development.jsonl").read_text(encoding="utf-8").splitlines()
-                ]
+        for source, (rows, profiles, dataset, linked_count) in fixtures.items():
+            with self.subTest(source=source), tempfile.TemporaryDirectory(dir=ROOT) as directory:
+                root = write_source(Path(directory) / source, rows, profiles=profiles)
                 split = load_frozen_split(root, "development")
-                self.assertEqual(split["dataset_root"], f"datasets/{source}")
                 self.assertEqual(split, load_frozen_split(root, "development"))
                 self.assertEqual(split["dataset"], dataset)
                 self.assertEqual(
@@ -338,7 +317,9 @@ class RealFrozenSplitTests(unittest.TestCase):
                 self.assertEqual(len(split["profiles"]), linked_count)
 
     def test_reddit_split_requires_its_parquet(self):
-        with reddit_development_root(with_parquet=False) as root:
+        rows = [row("REDDIT_SUGGESTMEABOOK:query", post_path="posts/0000.parquet")]
+        with tempfile.TemporaryDirectory(dir=ROOT) as directory:
+            root = write_source(Path(directory) / "source", rows, posts=[])
             with self.assertRaisesRegex(ValueError, "post_path does not exist: posts/0000.parquet"):
                 load_frozen_split(root, "development")
 

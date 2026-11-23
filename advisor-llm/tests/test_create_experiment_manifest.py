@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "tests"))
 
 
 SPEC = importlib.util.spec_from_file_location(
@@ -18,6 +19,8 @@ SPEC = importlib.util.spec_from_file_location(
 )
 MANIFEST = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MANIFEST)
+
+from frozen_split_fixtures import GOODREADS_PROFILE, goodreads_rows, write_frozen_source
 
 
 def request_record_fixture(*, source, request, profile_availability, curation=None):
@@ -144,38 +147,43 @@ class CreateExperimentManifestTests(unittest.TestCase):
         )
 
     def test_frozen_split_manifest_hashes_split_and_only_used_profiles(self):
-        root = ROOT / "datasets" / "goodreads"
-        rows = [
-            json.loads(line)
-            for line in (root / "development.jsonl").read_text(encoding="utf-8").splitlines()
-        ]
-        linked = next(row for row in rows if row["profile_availability"] == "PROFILE_LINKED")
-        query_only = next(row for row in rows if row["profile_availability"] == "QUERY_ONLY")
-        record_ids = [row["request_id"].partition(":")[2] for row in (linked, query_only)]
-        with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
-            output = Path(directory) / "manifest.json"
+        rows = goodreads_rows()
+        linked, query_only = rows
+        record_ids = ["linked", "query"]
+        with (
+            tempfile.TemporaryDirectory(dir=ROOT) as source_directory,
+            tempfile.TemporaryDirectory() as output_directory,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            root = write_frozen_source(
+                Path(source_directory) / "goodreads",
+                rows,
+                profiles={"profiles/101.json": GOODREADS_PROFILE},
+            )
+            output = Path(output_directory) / "manifest.json"
             status = MANIFEST.main([
                 "--dataset-root", str(root), "--split", "development",
                 "--output", str(output), "--size", "2", "--record-ids", *record_ids,
             ])
             manifest = json.loads(output.read_text(encoding="utf-8"))
+            expected_inventory = {
+                "dataset_root": root.relative_to(ROOT).as_posix(),
+                "split": "development",
+                "path": (root / "development.jsonl").relative_to(ROOT).as_posix(),
+                "records": len(rows),
+                "sha256": MANIFEST.file_sha256(root / "development.jsonl"),
+                "profiles": [{
+                    "path": linked["profile_path"],
+                    "sha256": MANIFEST.file_sha256(root / linked["profile_path"]),
+                }],
+            }
 
         self.assertEqual(status, 0)
         self.assertEqual(manifest["phase"], "DEVELOPMENT")
         self.assertEqual(manifest["dataset"], "GOODREADS")
         self.assertIsNone(manifest["profile_history_inventory"])
         self.assertEqual(manifest["selection"]["record_ids"], record_ids)
-        self.assertEqual(manifest["source_inventory"], {
-            "dataset_root": "datasets/goodreads",
-            "split": "development",
-            "path": "datasets/goodreads/development.jsonl",
-            "records": len(rows),
-            "sha256": MANIFEST.file_sha256(root / "development.jsonl"),
-            "profiles": [{
-                "path": linked["profile_path"],
-                "sha256": MANIFEST.file_sha256(root / linked["profile_path"]),
-            }],
-        })
+        self.assertEqual(manifest["source_inventory"], expected_inventory)
 
     def test_frozen_split_arguments_are_exclusive_and_phase_follows_split(self):
         for arguments in (

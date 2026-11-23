@@ -17,6 +17,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests"))
 
 
 def load_script(name):
@@ -33,7 +34,7 @@ from advisor.context.query_context import QUERY_CONTEXT_EXTRACTION_PROMPT, QUERY
 from completion import llm_response_scope, use_llm_response_store
 from config import ADVISOR_LLM, USER_BEHAVIOR_PARAMETERS
 from create_episode import request_query, response_scope as preparation_scope
-from dataset import load_frozen_split
+from dataset import frozen_profile_inventory, load_frozen_split
 from experiment import create_episode
 from experiment.artifacts import load_episode
 from experiment.environment_equivalence import (
@@ -47,6 +48,7 @@ from experiment.environment_equivalence import (
 from experiment.snapshot import advisor_policy_snapshot, configuration_snapshot, environment_version, source_sha256
 from feature_space import FEATURE_DOMAINS
 from user import PREFERENCE_GENERATION, User
+from frozen_split_fixtures import write_goodreads_source
 
 
 UNION_SCHEMA = deepcopy(QUERY_CONTEXT_SCHEMA)
@@ -61,14 +63,20 @@ UNION_SCHEMA["properties"]["revealed_preferences"]["items"] = {
     "required": ["feature", "values"],
     "additionalProperties": False,
 }
-GOODREADS_ROOT = ROOT / "datasets" / "goodreads"
+SOURCE_DIRECTORY = tempfile.TemporaryDirectory(dir=ROOT)
+GOODREADS_ROOT = write_goodreads_source(Path(SOURCE_DIRECTORY.name) / "goodreads")
+GOODREADS_SPLIT = load_frozen_split(GOODREADS_ROOT, "development")
 REQUESTS = {
     request["source"]["record_id"]: request
-    for request in load_frozen_split(GOODREADS_ROOT, "development")["requests"]
+    for request in GOODREADS_SPLIT["requests"]
 }
 LATENT = {feature: values[0] for feature, values in FEATURE_DOMAINS.items()}
 # Replications rewrite models.USER with the User's model, as real preparation does.
 USER_MODEL = User(dict(LATENT)).model
+
+
+def tearDownModule():
+    SOURCE_DIRECTORY.cleanup()
 
 
 def no_network(*_, **__):
@@ -181,7 +189,7 @@ class EquivalenceProofTests(unittest.TestCase):
             CERTIFY.code_evidence(source_sha256(previous), previous)
 
     def check_q0(self, outputs, alter=None, today=contextlib.nullcontext()):
-        request = REQUESTS["24893092"]
+        request = REQUESTS["linked"]
         with tempfile.TemporaryDirectory() as directory, patch("socket.socket.connect", no_network):
             context = record_old_extraction(directory, request, outputs)
             episodes = [q0_episode(request, context, rep, seed) for rep, seed in ((1, 42), (2, 43), (3, 44))]
@@ -219,7 +227,7 @@ def prepare_q0(prepared):
         prepared.append((kwargs["source"]["record_id"], kwargs["seed"]))
         exposure = {"exposure_id": "E01", "book_id": "B01", "recommender_id": "R1", "request_id": "Q01",
                     "rank": 1, "active": True, "seen": False, "visible_features": {}}
-        if kwargs["source"]["record_id"] == "24893092" and prepared_fails[0]:
+        if kwargs["source"]["record_id"] == "query" and prepared_fails[0]:
             raise EXPERIMENT.EpisodePreparationError(ValueError("invalid query context"), zero_usage())
         return create_episode(
             episode_id=kwargs["episode_id"], source=kwargs["source"],
@@ -259,13 +267,32 @@ class RunnerPreservationTests(unittest.TestCase):
     """Two Goodreads requests: one completed under the union schema, one failed."""
 
     def campaign(self, directory):
-        manifest = json.loads((ROOT / "manifests" / "development" / "goodreads.json").read_text())
-        manifest["selection"] = {"method": "manual_record_ids", "seed": None, "records": 2,
-                                 "record_ids": ["23140879", "24893092"]}
-        manifest["planned_episodes"] = 6
-        manifest["source_inventory"]["profiles"] = [
-            profile for profile in manifest["source_inventory"]["profiles"] if profile["path"] == "profiles/17438230.json"
-        ]
+        record_ids = ["linked", "query"]
+        manifest = {
+            "schema_version": 1,
+            "phase": "DEVELOPMENT",
+            "dataset": "GOODREADS",
+            "profile_availability": ["PROFILE_LINKED", "QUERY_ONLY"],
+            "recipient": "SELF",
+            "q0_review_mode": "strict",
+            "source_inventory": {
+                "dataset_root": GOODREADS_SPLIT["dataset_root"],
+                "split": "development",
+                "path": GOODREADS_SPLIT["path"],
+                "records": 2,
+                "sha256": GOODREADS_SPLIT["sha256"],
+                "profiles": frozen_profile_inventory(GOODREADS_SPLIT, record_ids),
+            },
+            "selection": {
+                "method": "manual_record_ids",
+                "seed": None,
+                "records": 2,
+                "record_ids": record_ids,
+            },
+            "replications": {"count": 3, "seeds": [42, 43, 44]},
+            "planned_episodes": 6,
+            "profile_history_inventory": None,
+        }
         path = Path(directory) / "manifest.json"
         path.write_text(json.dumps(manifest), encoding="utf-8")
         return path
@@ -290,7 +317,7 @@ class RunnerPreservationTests(unittest.TestCase):
             )[1]
 
     def old_campaign(self, directory):
-        """Complete 23140879 and fail 24893092 under the union-schema environment."""
+        """Complete the linked request and fail the query-only request."""
         manifest = self.campaign(directory)
         output = Path(directory) / "out"
         prepared_fails[0] = True
@@ -327,8 +354,8 @@ class RunnerPreservationTests(unittest.TestCase):
 
             summary = self.run_campaign(manifest, output, resume=True, prepared=prepared, executed=executed)
 
-            self.assertEqual(prepared, [("24893092", 42)])
-            self.assertEqual(executed, [("24893092", "ALWAYS_SILENT")] * 3)
+            self.assertEqual(prepared, [("query", 42)])
+            self.assertEqual(executed, [("query", "ALWAYS_SILENT")] * 3)
             self.assertEqual(len(summary["episodes"]), 6)
             self.assertEqual(len(summary["runs"]), 6)
             self.assertEqual(summary["preparation_failures"], [])

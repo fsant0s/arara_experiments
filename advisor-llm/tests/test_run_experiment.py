@@ -14,6 +14,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests"))
 SPEC = importlib.util.spec_from_file_location("run_experiment", ROOT / "scripts" / "run_experiment.py")
 EXPERIMENT = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(EXPERIMENT)
@@ -25,6 +26,7 @@ from experiment.snapshot import environment_version
 from feature_space import FEATURE_DOMAINS
 from user import PREFERENCE_GENERATION
 from dataset import frozen_profile_inventory, historical_books_for_request, load_frozen_split
+from frozen_split_fixtures import write_goodreads_source
 from experiment.snapshot import configuration_snapshot
 from advisor.context.query_context import (
     QueryContextSemanticError,
@@ -934,16 +936,21 @@ class RunExperimentTests(unittest.TestCase):
         self.assertEqual(summary["artifact_status"], "IN_PROGRESS")
 
 
-GOODREADS_ROOT = ROOT / "datasets" / "goodreads"
-
-
-def frozen_manifest(record_ids):
-    split = load_frozen_split(GOODREADS_ROOT, "development")
+def frozen_manifest(root, record_ids):
+    split = load_frozen_split(root, "development")
     return split, {
         "schema_version": 1,
+        "phase": "DEVELOPMENT",
         "dataset": "GOODREADS",
+        "profile_availability": sorted({
+            request["profile_availability"]
+            for request in split["requests"]
+            if request["source"]["record_id"] in record_ids
+        }),
+        "recipient": "SELF",
+        "q0_review_mode": "strict",
         "source_inventory": {
-            "dataset_root": "datasets/goodreads",
+            "dataset_root": split["dataset_root"],
             "split": "development",
             "path": split["path"],
             "records": len(split["requests"]),
@@ -953,10 +960,20 @@ def frozen_manifest(record_ids):
         "selection": {"records": len(record_ids), "record_ids": record_ids},
         "replications": {"count": 1, "seeds": [42]},
         "planned_episodes": len(record_ids),
+        "profile_history_inventory": None,
     }
 
 
 class RunExperimentFrozenSplitTests(unittest.TestCase):
+    def setUp(self):
+        self.source_directory = tempfile.TemporaryDirectory(dir=ROOT)
+        self.goodreads_root = write_goodreads_source(
+            Path(self.source_directory.name) / "goodreads"
+        )
+
+    def tearDown(self):
+        self.source_directory.cleanup()
+
     def run_frozen(self, manifest, prepare):
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)
@@ -967,7 +984,7 @@ class RunExperimentFrozenSplitTests(unittest.TestCase):
             ):
                 return EXPERIMENT.run_experiment(
                     manifest_path=manifest_path,
-                    dataset_root_value=GOODREADS_ROOT,
+                    dataset_root_value=self.goodreads_root,
                     split_value="development",
                     output_dir=directory / "out",
                     policies=["LLM_ADVISOR_POLICY"],
@@ -978,13 +995,13 @@ class RunExperimentFrozenSplitTests(unittest.TestCase):
                 )[1]
 
     def test_profile_linked_request_reaches_preparation_with_its_derived_history(self):
-        split = load_frozen_split(GOODREADS_ROOT, "development")
+        split = load_frozen_split(self.goodreads_root, "development")
         linked = next(
             request for request in split["requests"]
             if request["profile_availability"] == "PROFILE_LINKED"
         )
         record_id = linked["source"]["record_id"]
-        split, manifest = frozen_manifest([record_id])
+        split, manifest = frozen_manifest(self.goodreads_root, [record_id])
         observed = []
 
         def prepare(**kwargs):
@@ -1004,9 +1021,9 @@ class RunExperimentFrozenSplitTests(unittest.TestCase):
         )
         self.assertTrue(observed[0]["profile_history_books"])
         self.assertEqual(summary["requests"], {
-            "dataset_root": "datasets/goodreads",
+            "dataset_root": split["dataset_root"],
             "split": "development",
-            "path": "datasets/goodreads/development.jsonl",
+            "path": split["path"],
             "sha256": split["sha256"],
         })
         self.assertEqual(
@@ -1015,12 +1032,14 @@ class RunExperimentFrozenSplitTests(unittest.TestCase):
         )
 
     def test_query_only_request_reaches_preparation_without_history(self):
-        split = load_frozen_split(GOODREADS_ROOT, "development")
+        split = load_frozen_split(self.goodreads_root, "development")
         query_only = next(
             request for request in split["requests"]
             if request["profile_availability"] == "QUERY_ONLY"
         )
-        _, manifest = frozen_manifest([query_only["source"]["record_id"]])
+        _, manifest = frozen_manifest(
+            self.goodreads_root, [query_only["source"]["record_id"]]
+        )
         observed = []
 
         def prepare(**kwargs):
@@ -1033,7 +1052,7 @@ class RunExperimentFrozenSplitTests(unittest.TestCase):
         self.assertEqual(summary["profile_histories"]["profiles"], [])
 
     def test_changed_split_or_profile_is_rejected_before_preparation(self):
-        split = load_frozen_split(GOODREADS_ROOT, "development")
+        split = load_frozen_split(self.goodreads_root, "development")
         record_id = next(
             request["source"]["record_id"] for request in split["requests"]
             if request["profile_availability"] == "PROFILE_LINKED"
@@ -1042,17 +1061,17 @@ class RunExperimentFrozenSplitTests(unittest.TestCase):
             ("sha256", "0" * 64, "Frozen split does not match"),
             ("profiles", [], "Frozen profiles do not match"),
         ):
-            _, manifest = frozen_manifest([record_id])
+            _, manifest = frozen_manifest(self.goodreads_root, [record_id])
             manifest["source_inventory"][field] = value
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, message):
                 self.run_frozen(manifest, AssertionError("must not prepare"))
-        _, manifest = frozen_manifest(["missing"])
+        _, manifest = frozen_manifest(self.goodreads_root, ["missing"])
         with self.assertRaisesRegex(ValueError, "not in the frozen split"):
             self.run_frozen(manifest, AssertionError("must not prepare"))
 
     def test_sibling_seeds_replicate_the_single_prepared_q0(self):
         """When Q0 succeeds, seeds 43/44 reuse it instead of preparing again."""
-        _, manifest = frozen_manifest(["24893092"])
+        _, manifest = frozen_manifest(self.goodreads_root, ["query"])
         manifest["replications"] = {"count": 3, "seeds": [42, 43, 44]}
         manifest["planned_episodes"] = 3
         latent = {feature: values[0] for feature, values in FEATURE_DOMAINS.items()}
@@ -1129,7 +1148,7 @@ class RunExperimentFrozenSplitTests(unittest.TestCase):
             ):
                 _, summary = EXPERIMENT.run_experiment(
                     manifest_path=manifest_path,
-                    dataset_root_value=GOODREADS_ROOT,
+                    dataset_root_value=self.goodreads_root,
                     split_value="development",
                     output_dir=directory / "out",
                     policies=["ALWAYS_SILENT"],
@@ -1153,11 +1172,11 @@ class RunExperimentFrozenSplitTests(unittest.TestCase):
         )
 
     def test_location_comes_from_a_frozen_manifest_and_overrides_are_explicit(self):
-        _, manifest = frozen_manifest([])
+        _, manifest = frozen_manifest(self.goodreads_root, [])
 
         self.assertEqual(
             EXPERIMENT.frozen_split_location(manifest, None, None),
-            (ROOT / "datasets" / "goodreads", "development"),
+            (self.goodreads_root, "development"),
         )
         self.assertEqual(
             EXPERIMENT.frozen_split_location(manifest, Path("elsewhere"), "test"),

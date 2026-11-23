@@ -13,6 +13,7 @@ from unittest.mock import MagicMock, patch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests"))
 
 SPEC = importlib.util.spec_from_file_location(
     "probe_query_context_schema_provider",
@@ -22,6 +23,7 @@ PROBE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(PROBE)
 
 from advisor.context.query_context import QUERY_CONTEXT_SCHEMA, extract_query_context
+from frozen_split_fixtures import write_goodreads_source
 
 
 VALID_OUTPUT = json.dumps({
@@ -65,12 +67,16 @@ def run_probe(directory, outcome, mode="record"):
     client, create = provider_client(outcome)
     output = Path(directory) / f"report_{mode}.json"
     with (
+        tempfile.TemporaryDirectory(dir=ROOT) as source_directory,
         patch("socket.socket.connect", no_network),
         patch.object(PROBE, "create_llm_client", return_value=client),
         contextlib.redirect_stdout(io.StringIO()),
     ):
+        source = write_goodreads_source(Path(source_directory) / "goodreads")
         status = PROBE.main([
             "--output", str(output),
+            "--dataset-root", str(source),
+            "--record-id", "linked",
             "--llm-mode", mode,
             "--llm-response-dir", str(Path(directory) / "llm_responses"),
         ])
@@ -99,7 +105,7 @@ class QueryContextSchemaProbeTests(unittest.TestCase):
         client.with_options.assert_called_once_with(max_retries=0)
         self.assertEqual(create.call_count, 1)
         self.assertEqual(status, 0)
-        self.assertEqual(report["request"]["record_id"], "24893092")
+        self.assertEqual(report["request"]["record_id"], "linked")
         self.assertEqual(report["schema_sha256"], PROBE.schema_sha256())
         observation = report["provider_observation"]
         self.assertTrue(observation["schema_accepted"])
