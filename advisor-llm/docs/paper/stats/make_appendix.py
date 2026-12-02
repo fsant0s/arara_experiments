@@ -2,7 +2,7 @@
 
     uv run python docs/paper/stats/make_appendix.py
 
-Writes docs/paper/sections/8-appendix.tex. Requires sessions.csv and results_numbers.json.
+Writes docs/paper/sections/9-appendix-supplementary.tex. Requires sessions.csv and results_numbers.json.
 """
 
 import csv
@@ -37,38 +37,38 @@ PROVIDER_NAMES = {"openrouter": "OpenRouter", "litellm": "LiteLLM"}
 ENVIRONMENT_TASKS = (("Request-derived public context", "query_context"), ("Book extraction", "book_extraction"),
                      ("Book identification", "book_knowledge"), ("Book profiling", "book_profile"),
                      ("Constraint assessment", "book_constraint_assessment"))
-VERA_TASKS = (("VERA planner", "selector"), ("VERA evidence selection", "guide_specialist"))
+VERA_TASKS = (("VERA planner", "selector"), ("VERA evidence selector", "guide_specialist"))
 ENDINGS = (("Robust correct choice", lambda r: r["status"] == "CHOSEN" and r["robust_correct"] == "1"),
            ("Forced choice", lambda r: r["status"] == "CHOSEN" and r["robust_correct"] == "0"
             and int(r["forced_selection_count"]) > 0),
            ("Robust but incorrect choice", lambda r: r["status"] == "CHOSEN" and r["robust_correct"] == "0"
             and int(r["forced_selection_count"]) == 0),
-           ("Attention exhausted without choice", lambda r: r["end_reason"] == "USER_ATTENTION_EXHAUSTED"),
+           ("Attention exhausted before a choice", lambda r: r["end_reason"] == "USER_ATTENTION_EXHAUSTED"),
            ("Browsing limit $B$", lambda r: r["end_reason"] == "USER_BROWSING_PATIENCE_EXHAUSTED"),
            ("Question limit $A$", lambda r: r["end_reason"] == "USER_QUESTION_FATIGUE"),
            ("Disengagement", lambda r: r["end_reason"] == "USER_DISENGAGED"),
-           ("No help after getting stuck or a failed choice", lambda r: r["end_reason"] in (
+           ("Non-intervention after a help request", lambda r: r["end_reason"] in (
                "ADVISOR_DECLINED_WHILE_USER_STUCK", "ADVISOR_DECLINED_AFTER_CHOICE_FAILED_NO_UNSEEN")),
            ("Horizon", lambda r: r["status"] == "HORIZON_END"))
-VARIANTS = {"without PREFERENCE_ELICITATION": "No elicitation", "without GUIDED_REVIEW": "No guided review",
-            "without ENDORSE_BOOK": "No endorsement", "only PREFERENCE_ELICITATION": "Elicitation only",
+VARIANTS = {"without PREFERENCE_ELICITATION": "Elicitation removed", "without GUIDED_REVIEW": "Guided review removed",
+            "without ENDORSE_BOOK": "Endorsement removed", "only PREFERENCE_ELICITATION": "Elicitation only",
             "only GUIDED_REVIEW": "Guided review only", "only ENDORSE_BOOK": "Endorsement only"}
 SETTINGS = (("3|3", "$A=3$"), ("4|3", "$A=4$"), ("5|3", "$A=5$"), ("6|3", "$A=6$, $B=3$ (base)"), ("8|3", "$A=8$"),
-            ("None|3", "No question limit"), ("6|2", "$B=2$"), ("6|4", "$B=4$"), ("6|5", "$B=5$"),
-            ("6|None", "No browsing limit"))
+            ("None|3", "Unlimited questions"), ("6|2", "$B=2$"), ("6|4", "$B=4$"), ("6|5", "$B=5$"),
+            ("6|None", "Unlimited browsing"))
 # The six original Goodreads VERA runs that were re-executed are kept in results/test_goodreads_d_original_six.
 # original_six.py substitutes them for their re-executions and gives the figures quoted in the exceptions paragraph.
 EXCEPTIONS = (
     "\\paragraph{Exceptions in the test runs.} The Recommender gpt-oss-120b returned an empty visible answer to four "
     "test requests, three from LibraryThing and one from r/suggestmeabook. The environment recorded this Recommender as "
     "unavailable, and the episodes of these requests contain the candidates of the other two Recommenders. "
-    "Section~\\ref{sec:reproducibility} describes the six Goodreads sessions of VERA that were re-executed after "
-    "evidence selection failed. In its original version, this component had to return the book order fixed by the "
-    "public projection in addition to one fact per book, and each failed call made VERA fall back to "
+    "Appendix~\\ref{sec:reproducibility} describes the six Goodreads sessions of VERA that were re-executed after "
+    "the evidence selector failed. In its original version, this component had to return the review order set by "
+    "the match counts in addition to one fact per book, and each failed call made VERA fall back to "
     "non-intervention. The planner and all other components were identical across the test runs, and the LibraryThing "
-    "and r/suggestmeabook test runs used the corrected evidence selection from the start. With the six original "
-    "sessions, VERA reaches 37 robust correct choices on Goodreads instead of 39 (difference with Fixed $+9$, 95\\% CI "
-    "$[-1, 19]$, $p=0.138$), and its pooled advantage over Fixed is 26 sessions (95\\% CI $[10, 42]$, Holm-adjusted "
+    "and r/suggestmeabook test runs used the corrected evidence selector from the start. With the six original "
+    "sessions, VERA reaches 37 robust correct choices on Goodreads instead of 39 (difference with Fixed $+9$, 95\\% \\ac{CI} "
+    "$[-1, 19]$, $p=0.138$), and its pooled advantage over Fixed is 26 sessions (95\\% \\ac{CI} $[10, 42]$, Holm-adjusted "
     "$p=0.003$) instead of 28. All four pooled comparisons remain statistically significant after Holm adjustment.")
 
 
@@ -95,7 +95,7 @@ def feasibility(test):
                  f"of feasible sessions ({counts[0]} on Goodreads, {counts[1]} on LibraryThing, {counts[2]} on "
                  f"r/suggestmeabook, {counts[3]} in all) that ended with a robust correct choice. The last column "
                  "counts the sessions, out of 270, whose chosen books were all correct, forced choices included.",
-                 "lccccc", "Advisor & Goodreads & LibraryThing & r/suggestmeabook & All & Correct total", rows)
+                 "lccccc", "Strategy & Goodreads & LibraryThing & r/suggestmeabook & All & Correct total", rows)
 
 
 def first_steps(test):
@@ -109,7 +109,7 @@ def first_steps(test):
         rows.append(f"{advisor} & {' & '.join(cells)}")
     return table("tab:app-steps", "Median Reader step of the first robust correct choice, among test sessions that "
                  "ended with one (number of such sessions in parentheses).",
-                 "lcccc", "Advisor & Goodreads & LibraryThing & r/suggestmeabook & All", rows)
+                 "lcccc", "Strategy & Goodreads & LibraryThing & r/suggestmeabook & All", rows)
 
 
 def process(numbers):
@@ -138,7 +138,7 @@ def endings(test):
     rows = [f"{label} & " + " & ".join(str(sum(rule(r) for r in test if r["advisor"] == a)) for a in ORDER)
             for label, rule in ENDINGS]
     rows += ["\\midrule", "Total & " + " & ".join(str(sum(r["advisor"] == a for r in test)) for a in ORDER)]
-    return table("tab:app-endings", "How the 270 test sessions of each advisor ended. Categories are mutually "
+    return table("tab:app-endings", "How the 270 test sessions of each strategy ended. Categories are mutually "
                  "exclusive; a forced choice after exhausted attention counts as a forced choice.",
                  "lccccc", "Ending & VERA & Fixed & Uniform & Silent & Heuristic", rows)
 
@@ -191,6 +191,9 @@ def sensitivity(numbers):
                  "Off & QL", rows, size="\\footnotesize")
 
 
+GROUP_LABELS = {"with history": "History-informed", "without history": "Request-only"}
+
+
 def decomposition(test):
     robust = {(r["source"], r["request"], r["seed"], r["advisor"]): int(r["robust_correct"]) for r in test}
     classes = session_classes()
@@ -209,10 +212,10 @@ def decomposition(test):
                 vera = sum(robust[(*k, "VERA")] for k in members)
                 fixed = sum(robust[(*k, "Fixed")] for k in members)
                 cells.append(f"{len(members)}: {vera}/{fixed} ({signed(vera - fixed)})")
-            rows.append(f"{group.capitalize()} & {' & '.join(cells)}")
+            rows.append(f"{GROUP_LABELS.get(group, group.capitalize())} & {' & '.join(cells)}")
     return table("tab:app-decomposition", "Exploratory decomposition of test sessions by the availability of a reading "
-                 "history and by the first active book of the initial queue (correct, a later book correct, or no "
-                 "correct book). Cells give the number of sessions, the robust correct choices of VERA/Fixed and "
+                 "history and by the first active book of the initial queue (correct, a later book correct, or every "
+                 "book incorrect). Cells give the number of sessions, the robust correct choices of VERA/Fixed and "
                  "their difference.",
                  "llll", "Sessions & Goodreads & LibraryThing & r/suggestmeabook", rows)
 
@@ -240,7 +243,7 @@ def agreement(test):
                  for o, d in diffs.items()]
     return (table("tab:app-agreement", "Agreement panel on the test split: requests whose request-derived public "
                   f"context was valid and approved by the reviewer. The panel has {len(keep)} requests (number per "
-                  "community in parentheses) and is analyzed without reweighting. The four pooled contrasts form a "
+                  "community in parentheses) and is analyzed unweighted. The four pooled contrasts form a "
                   "separate Holm family.",
                   "lccccc", "Community & VERA & Fixed & Uniform & Silent & Heuristic", counts)
             .replace("\\end{tabular}\n\\end{table}", "\\end{tabular}\n\n  \\medskip\n  \\begin{tabular}{lccc}\n"
@@ -258,7 +261,7 @@ def development(dev):
             rows.append("\\midrule")
         rows.append(f"{name} & " + " & ".join(f"\\textbf{{{c}}}" if c == max(counts) else str(c) for c in counts)
                     + f" & {signed(counts[0] - counts[1])}")
-    return table("tab:app-development", "Robust correct choices on the development split (30 sessions per advisor and "
+    return table("tab:app-development", "Robust correct choices on the development split (30 sessions per strategy and "
                  "community; 90 in total). The highest count of each row is in bold. Development results are "
                  "descriptive.",
                  "lcccccc", "Community & VERA & Fixed & Uniform & Silent & Heuristic & VERA $-$ Fixed", rows)
@@ -372,9 +375,9 @@ def configuration():
               else f"environment through {PROVIDER_NAMES[environment[s][0]]}; VERA through OpenRouter"
               for s in ("development", "test")]
     rows.append(f"Access & {access[0]} & {access[1]}")
-    return table("tab:app-config", "Model, maximum output tokens and reasoning effort of each recorded LLM task used "
+    return table("tab:app-config", "Model, maximum output tokens and reasoning effort of each recorded \\ac{LLM} task used "
                  "to construct episodes or run VERA, as sent with the stored calls and recorded in the runs. Tasks "
-                 "without a reasoning effort use the provider's default.",
+                 "listed with a model and token limit only use the provider's default reasoning effort.",
                  ">{\\raggedright\\arraybackslash}p{0.25\\linewidth} >{\\raggedright\\arraybackslash}p{0.32\\linewidth} "
                  ">{\\raggedright\\arraybackslash}p{0.32\\linewidth}", "Task & Development & Test", rows,
                  size="\\footnotesize")
@@ -395,10 +398,10 @@ def resources():
         if split == "development":
             rows.append("\\midrule")
     header = ("& & \\multicolumn{2}{c}{Environment} & \\multicolumn{2}{c}{VERA planner} & "
-              "\\multicolumn{2}{c}{VERA evidence selection} \\\\ \\cmidrule(lr){3-4} \\cmidrule(lr){5-6} "
+              "\\multicolumn{2}{c}{VERA evidence selector} \\\\ \\cmidrule(lr){3-4} \\cmidrule(lr){5-6} "
               "\\cmidrule(lr){7-8}\n    Split & Community & Cost & Tokens & Cost & Tokens & Cost & Tokens")
-    return table("tab:app-resources", "LLM cost (US\\$) and tokens (millions) of environment construction, which all "
-                 "advisors share, and of VERA's two LLM components. The comparison advisors make no LLM calls.",
+    return table("tab:app-resources", "\\ac{LLM} cost (US\\$) and tokens (millions) of environment construction, which all "
+                 "strategies share, and of VERA's two \\ac{LLM} components. VERA is the only strategy that calls an \\ac{LLM}.",
                  "llcccccc", header, rows, size="\\footnotesize")
 
 
@@ -420,18 +423,18 @@ def main():
         "\\section{Configuration, Costs and Run Exceptions}",
         "\\label{app:config}",
         "",
-        "Table~\\ref{tab:app-config} lists the recorded LLM tasks used to construct episodes or run VERA, and "
+        "Table~\\ref{tab:app-config} lists the recorded \\ac{LLM} tasks used to construct episodes or run VERA, and "
         "Table~\\ref{tab:app-resources} the cost of each source and split. The data collection, the identifiers of the "
         "selected requests, the manifests, the code revisions and the commands that reproduce every analysis are "
-        "documented in the repository of this article (Section~\\ref{sec:reproducibility}).",
+        "documented in the repository of this article (Appendix~\\ref{sec:reproducibility}).",
         "",
         EXCEPTIONS,
         "",
         configuration(), resources(),
         "",
     ]
-    (HERE.parent / "sections" / "8-appendix.tex").write_text("\n".join(body), encoding="utf-8")
-    print("written docs/paper/sections/8-appendix.tex")
+    (HERE.parent / "sections" / "9-appendix-supplementary.tex").write_text("\n".join(body), encoding="utf-8")
+    print("written docs/paper/sections/9-appendix-supplementary.tex")
 
 
 if __name__ == "__main__":

@@ -31,12 +31,12 @@ class LlmProviderTests(unittest.TestCase):
     def tearDown(self):
         configure_llm_provider("openrouter")
 
-    @patch("llm_client.OpenAI")
+    @patch("llm_client.OpenAIClient")
     @patch("llm_client.DefaultHttpx2Client")
     def test_litellm_uses_its_environment_and_corporate_tls_setting(
         self,
         http_client,
-        openai,
+        arara_client,
     ):
         transport = object()
         http_client.return_value = transport
@@ -48,22 +48,22 @@ class LlmProviderTests(unittest.TestCase):
         }):
             result = create_llm_client()
 
-        self.assertIs(result, openai.return_value)
+        client = arara_client.return_value.client
+        self.assertIs(result, client.with_options.return_value)
         http_client.assert_called_once_with(verify=False)
-        openai.assert_called_once_with(
+        arara_client.assert_called_once_with(
             base_url="https://litellm.example/v1",
             api_key="litellm-key",
-            timeout=90.0,
             max_retries=2,
-            http_client=transport,
         )
+        client.with_options.assert_called_once_with(timeout=90.0, http_client=transport)
 
-    @patch("llm_client.OpenAI")
+    @patch("llm_client.OpenAIClient")
     @patch("llm_client.DefaultHttpx2Client")
     def test_openrouter_does_not_create_an_insecure_http_client(
         self,
         http_client,
-        openai,
+        arara_client,
     ):
         configure_llm_provider("openrouter")
 
@@ -71,12 +71,23 @@ class LlmProviderTests(unittest.TestCase):
             create_llm_client()
 
         http_client.assert_not_called()
-        openai.assert_called_once_with(
+        arara_client.assert_called_once_with(
             base_url="https://openrouter.ai/api/v1",
             api_key="openrouter-key",
-            timeout=90.0,
             max_retries=2,
         )
+        arara_client.return_value.client.with_options.assert_called_once_with(timeout=90.0)
+
+    def test_arara_client_keeps_the_transport_settings(self):
+        configure_llm_provider("openrouter")
+
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "openrouter-key"}):
+            client = create_llm_client()
+
+        self.assertEqual(str(client.base_url), "https://openrouter.ai/api/v1/")
+        self.assertEqual(client.api_key, "openrouter-key")
+        self.assertEqual(client.timeout, 90.0)
+        self.assertEqual(client.max_retries, 2)
 
     def test_litellm_models_are_configured_for_every_actor(self):
         configure_llm_provider("litellm")

@@ -89,6 +89,6 @@ Collection did not involve contacting forum users.
 
 The forum pages contain usernames. The Goodreads profiles also hold profile information and reading histories. For this reason, the repository does not distribute the pages or the profiles.
 
-The splits keep the identifier, title and text of each request, without usernames. The request identifiers link to the original public posts, so they are not anonymized.
+The splits keep the identifier, title and text of each request, without usernames. For a history-informed Goodreads request, the `profile_path` field of the split and of the manifest contains the requester's Goodreads user identifier; the profile file itself is not distributed. These identifiers link to the original public posts and profiles, so they are not anonymized.
 
-Reading histories serve only to build the private taste of the simulated Readers, and no advisor receives them.
+Reading histories serve only to build the private taste of the simulated Readers, and the advisor never receives them.

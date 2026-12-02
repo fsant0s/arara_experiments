@@ -63,14 +63,14 @@ def main_results(test):
                  for other, diffs in pooled.items()]
     return "\n".join([
         "\\begin{table}[t]",
-        "  \\caption{Robust correct choices on the test split. Each source contributes 90 sessions per advisor "
+        "  \\caption{Robust correct choices on the test split. Each source contributes 90 sessions per strategy "
         "(30 requests $\\times$ 3 replicas), and all sources together 270. Differences are VERA minus the "
-        "comparison advisor, with 95\\% intervals from a request-level bootstrap. Per-source p-values in panel A "
+        "comparison strategy, with 95\\% intervals from a request-level bootstrap. Per-source p-values in panel A "
         "are unadjusted; pooled p-values in panel B are Holm-adjusted over the four comparisons.}",
         "  \\label{tab:main}",
         "  \\begin{tabular}{lccccc l}",
         "    \\toprule",
-        "    \\multicolumn{7}{l}{\\emph{A. Robust correct choices per advisor}} \\\\",
+        "    \\multicolumn{7}{l}{\\emph{A. Robust correct choices per strategy}} \\\\",
         "    Source & VERA & Fixed & Uniform & Silent & Heuristic & VERA $-$ Fixed \\\\",
         "    \\midrule",
         *lines,

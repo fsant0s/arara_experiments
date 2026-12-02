@@ -3,9 +3,9 @@
 The code separates three actors with explicit information boundaries:
 - **the Recommenders**, black boxes that answer a request once;
 - **the Reader**, a simulated user with a private state;
-- **the advisor**, which is VERA or a comparison advisor.
+- **the advisor**, guided by VERA or by a comparison strategy.
 
-The environment in `session.py` mediates every exchange. It gives each advisor only the public state, never the Reader's private state.
+The environment in `session.py` mediates every exchange. It gives the advisor, whatever its strategy, only the public state, never the Reader's private state.
 
 ## Environment
 
@@ -27,21 +27,21 @@ The environment in `session.py` mediates every exchange. It gives each advisor o
 | `user/attention.py` | Private, reproducible attention realizations. |
 | `user/history.py` | The feature statistics of a reading history, from which the taste prior is estimated. |
 
-## Advisors
+## Advisory strategies
 
 | Module | Role |
 |---|---|
 | `advisor/policy/llm_selector.py` | VERA's planner: the prompt with the public decision rubric and the adaptive majority vote. |
-| `advisor/policy/guide_specialist.py` | VERA's evidence selection, which chooses the catalog fact that a guided review presents for each book. |
-| `advisor/policy/public_projections.py` | The deterministic public projection: leaders, weak leader and split feature. |
+| `advisor/policy/guide_specialist.py` | VERA's evidence selector, which chooses the catalog fact that a guided review presents for each book with one available. |
+| `advisor/policy/public_projections.py` | VERA's match counts (step 1): leaders, weak leader and split feature; the review order follows from the same counts. |
 | `advisor/policy/always_silent.py` | Silent. |
 | `advisor/policy/fixed_priority.py` | Fixed. |
 | `advisor/policy/uniform_valid_action.py` | Uniform. |
 | `advisor/policy/deterministic_heuristic.py` | Heuristic. |
 | `advisor/policy/item_detail.py` | Answers to detail requests that the Reader initiates. |
-| `advisor/actions/` | The mechanics of preference elicitation, guided review and book endorsement. `query_reformulation.py` is not used by any advisor in the article. |
+| `advisor/actions/` | The mechanics of preference elicitation, guided review and book endorsement. `query_reformulation.py` is not used by any strategy in the article. |
 | `advisor/action_mask.py`, `advisor/policy/structural_parameters.py` | The available actions and their parameters at each decision point. |
-| `advisor/advisor_context.py`, `advisor/selector_contract.py` | The context given to an advisor and the check that rejects any private field before a context is sent. |
+| `advisor/advisor_context.py`, `advisor/selector_contract.py` | The context given to the advisor and the check that rejects any private field before a context is sent. |
 | `advisor/canonical_evidence.py` | The catalog facts disclosed during a session. |
 
 ## Episode construction
@@ -57,6 +57,6 @@ The environment in `session.py` mediates every exchange. It gives each advisor o
 
 | Module | Role |
 |---|---|
-| `metrics/` | Offline outcomes, such as robust correct choice, correct choice and feasibility, and campaign diagnostics. None of them reaches an advisor or the Reader. |
+| `metrics/` | Offline outcomes, such as robust correct choice, correct choice and feasibility, and campaign diagnostics. None of them reaches the advisor or the Reader. |
 | `config.py` | Model, provider and behavior parameters. It loads `.env`. |
-| `llm_client.py`, `completion.py` | LLM calls with recorded responses, usage and cost, which make replay without new calls possible. |
+| `llm_client.py`, `completion.py` | LLM calls through ARARA's OpenAI-compatible client, with recorded responses, usage and cost, which make replay without new calls possible. |

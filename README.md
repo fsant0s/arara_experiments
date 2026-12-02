@@ -17,7 +17,7 @@ arara_experiments/
 ├── advisor-llm/      # VERA advisor experiment
 │   ├── pyproject.toml
 │   ├── README.md
-│   ├── .venv/         # Local env (uv sync)
+│   ├── .venv/         # Local env (includes editable ../../arara)
 │   ├── src/           # Environment, Reader simulator, VERA and comparison advisors
 │   ├── datasets/      # Request datasets and frozen splits
 │   ├── manifests/     # Frozen experiment manifests
@@ -48,7 +48,7 @@ cd advisor-llm && uv sync
 cd ../pilot && uv venv && uv sync
 ```
 
-**Pilot** installs the **Arara** framework as an editable dependency from a sibling folder `arara/` (same parent directory as `arara_experiments/`). If your layout differs, edit `[tool.uv.sources]` in `pilot/pyproject.toml`.
+**advisor-llm** and **pilot** install the **Arara** framework as an editable dependency from a sibling folder `arara/` (same parent directory as `arara_experiments/`). If your layout differs, edit `[tool.uv.sources]` in the project's `pyproject.toml`.
 
 Activate per project:
 

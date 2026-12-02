@@ -3,8 +3,9 @@ name = "advisory-un"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = "==3.12.6"
 dependencies = [
+    "Arara",
     "beautifulsoup4>=4.12",
     "datasets>=5.2.0",
     "dotenv>=0.9.9",
@@ -19,4 +20,19 @@ dependencies = [
 [dependency-groups]
 dev = [
     "ipykernel>=7.3.0",
+]
+
+[tool.uv.sources]
+Arara = { path = "../../arara", editable = true }
+
+[tool.uv]
+# ARARA pins openai 1.54.3, ipykernel 6.29.5, pandas 2.2.3, psutil 5.9.8 and, through
+# transformers 4.46.2, huggingface-hub below 1.0. Each override restores the requirement
+# that ARARA's pin conflicts with: this project's, or that of datasets or ipython.
+override-dependencies = [
+    "openai>=3.6.0",
+    "ipykernel>=7.3.0",
+    "huggingface-hub>=1.31.0,<3.0",
+    "pandas",
+    "psutil>=7",
 ]

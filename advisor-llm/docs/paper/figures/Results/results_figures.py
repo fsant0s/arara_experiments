@@ -1,8 +1,8 @@
-"""Figures 1-4 of the Results, drawn from docs/paper/stats/results_numbers.json.
+"""The four Results plots, drawn from docs/paper/stats/results_numbers.json.
 
-    uv run --no-project --with matplotlib python -I docs/paper/figures/results_figures.py
+    uv run --no-project --with matplotlib python -I docs/paper/figures/Results/results_figures.py
 
-VERA keeps the violet of the overview figure; Fixed is the dark reference; the other advisors are light.
+VERA is violet; Fixed is the dark reference; the other advisors are light.
 """
 
 import json
@@ -14,7 +14,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-NUMBERS = json.loads((HERE.parent / "stats" / "results_numbers.json").read_text(encoding="utf-8"))
+NUMBERS = json.loads((HERE.parent.parent / "stats" / "results_numbers.json").read_text(encoding="utf-8"))
 SOURCES = {"goodreads": "Goodreads", "librarything": "LibraryThing", "suggestmeabook": "r/suggestmeabook"}
 ORDER = ("VERA", "Fixed", "Uniform", "Silent", "Heuristic")
 VIOLET, DARK = "#7048e8", "#343a40"
@@ -100,9 +100,9 @@ def figure_strata():
 
 
 ABLATION = {
-    "without PREFERENCE_ELICITATION": "No elicitation",
-    "without GUIDED_REVIEW": "No guided review",
-    "without ENDORSE_BOOK": "No endorsement",
+    "without PREFERENCE_ELICITATION": "Elicitation removed",
+    "without GUIDED_REVIEW": "Guided review removed",
+    "without ENDORSE_BOOK": "Endorsement removed",
     "only PREFERENCE_ELICITATION": "Elicitation only",
     "only GUIDED_REVIEW": "Guided review only",
     "only ENDORSE_BOOK": "Endorsement only",
@@ -138,7 +138,7 @@ def figure_ablation():
     axes[0].set_xlim(-38, 17)
     fig.supxlabel("Change in robust correct choices relative to full VERA (of 90 sessions)", fontsize=8.5,
                   x=0.6, y=0.02)
-    fig.subplots_adjust(left=0.215, right=0.985, bottom=0.2, top=0.89, wspace=0.12)
+    fig.subplots_adjust(left=0.27, right=0.985, bottom=0.2, top=0.89, wspace=0.12)
     save(fig, "results_ablation")
 
 
